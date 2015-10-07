@@ -66,7 +66,9 @@ You may need to remove the second ethernet adapter like this the first time you 
 vif = [ 'mac=02:00:02:00:00:62' ]
 ```
 
-Also, [some random MAC addresses probably wouldn't hurt](http://justynshull.com/macgen/macgen.php)
+Here's a link to the xen documentation. We already default to openvswitch.  
+http://wiki.xenproject.org/wiki/Xen_Networking#Open_vSwitch  
+Also, [some valid random MAC addresses in the Xen OUI space probably wouldn't hurt](http://justynshull.com/macgen/macgen.php)  
 
 Starting the vm is as easy as executing the config file.
 Or, you can start it manually...
