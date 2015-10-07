@@ -18,7 +18,7 @@ Here's a quick and dirty on getting OpenWRT routing for your kamikazi cluster.
 We'll assume you've gotten started with a USB image booting kamikazi 15.10.  
 I also assume you're either using the local desktop interface or connecting via x2go.  
 All of this is going to be done from a root terminal, which can be opened from the desktop.  
-If you're SSHing in, a keystore containing an ```authorized_keys``` file will need to be setup on the USB device.  
+If you're SSHing in, a keystore containing an ```authorized_keys``` file will need to be setup on the USB device, because password authentication over SSH is always disallowed from any external access.  
 
 
 First step is having a datastore, [I like to use btrfs, so we'll use some functionality of it in this demo.](https://btrfs.wiki.kernel.org/index.php/Main_Page)  
