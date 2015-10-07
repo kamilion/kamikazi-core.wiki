@@ -19,7 +19,9 @@ We'll assume you've gotten started with a USB image booting kamikazi 15.10.
 I also assume you're either using the local desktop interface or connecting via x2go.  
 All of this is going to be done from a root terminal, which can be opened from the desktop.  
 If you're SSHing in, a keystore containing an ```authorized_keys``` file will need to be setup on the USB device, because password authentication over SSH is always disallowed from any external access.  
-
+The easiest way to get a root filemanager on the desktop, is by clicking the Disks icon on the desktop,  
+selecting any mounted disk in the left pane, and clicking on the mounted filesystem path in the right pane.  
+The first icon in the toolbar will be a ! inside of a tab icon, indicating the filemanager is in superuser mode.  
 
 First step is having a datastore, [I like to use btrfs, so we'll use some functionality of it in this demo.](https://btrfs.wiki.kernel.org/index.php/Main_Page)  
 If you're not using btrfs, just use ```mkdir``` instead of ```btrfs subvolume create```.
@@ -51,6 +53,7 @@ btrfs subvolume create openwrt
 
 Download the OpenWRT 15.05 xen kernel and rootfs from  
 http://downloads.openwrt.org/chaos_calmer/15.05/x86/xen_domu/  
+using the built in browser, Midori, or pasting the wget links.
 
 Here are the direct links we'll be using.  
 ```bash
@@ -58,7 +61,10 @@ wget http://downloads.openwrt.org/chaos_calmer/15.05/x86/xen_domu/openwrt-15.05-
 wget http://downloads.openwrt.org/chaos_calmer/15.05/x86/xen_domu/openwrt-15.05-x86-xen_domu-rootfs-ext4.img.gz  
 ```  
 
-Now, we'll extract the root filesystem image.
+Now, we'll extract the root filesystem image.  
+
+You can use the filemanager to open the .gz and drag the .img file into the right place, or  
+
 ```bash
 gunzip openwrt-15.05-x86-xen_domu-rootfs-ext4.img.gz
 ```
@@ -78,9 +84,17 @@ extra = "root=PARTUUID=82d11cbf-02 rootfstype=ext4 rootwait xencons=hvc console=
 on_reboot = 'restart'
 on_crash = 'restart'
 ```
+Navigate to the directory and Right click in an empty area of the directory window slightly below any listed files.  
+Select:  Create New -> Empty File  
+Name the file something like openwrt-15.05.conf.  
+Right click the new file, and select properties from the context menu.  
+Click over to the Permissions tab, and change the Execute dropdown from Nobody to Owner.  
+Right click the file again, and choose "gedit" from the list, or "Open With..." if it does not appear.
+Paste the contents of the file, and edit the options to suit.  
+As little as 64MB of ram is 'enough' for a whole subnet, a gigabyte is just massive overkill.  
 
 Make sure you get your disk and kernel image paths right.  
-You may need to remove the second ethernet adapter like this the first time you start it:
+You may need to remove the second ethernet adapter like this the first time you start it:  
 ```python
 vif = [ 'mac=02:00:02:00:00:62' ]
 ```
@@ -89,14 +103,17 @@ Here's a link to the xen documentation. We already default to openvswitch.
 http://wiki.xenproject.org/wiki/Xen_Networking#Open_vSwitch  
 Also, [some valid random MAC addresses in the Xen OUI space probably wouldn't hurt](http://justynshull.com/macgen/macgen.php)  
 
-Starting the vm is as easy as executing the config file.
-Or, you can start it manually...
+Starting the vm is as easy as executing the config file by doubleclicking it from a superuser filemanager.
+Or, you can start it manually from a terminal or ssh...
 ```bash
 xl create openwrt-15.05.conf
 ```
+You may have to navigate to the directory beforehand, or provide the full path to the configuration file.
 
 Some example configuration files have been collected here:  
 https://github.com/kamilion/kamikazi-core/tree/master/resources/wily/config/xenguests
+
+Once you have the VM running, we'll have to get to it's console to configure it.
 
 Running VMs can be queried with: ```xl list```
 and killed by name: ```xl shutdown openwrt``` or ```xl destroy openwrt```  
