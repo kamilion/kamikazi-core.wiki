@@ -1,7 +1,26 @@
 # HOWTO: OPENWRT Routing
 Here's a quick and dirty on getting OpenWRT routing for your kamikazi cluster.
+```
+                Inside Kamikazi               |  
+|-----------|  |----------------------------| | |------------|  
+|  OpenWRT  |==|  External OpenVSwitch br0  |=|=|  internet  |  
+|-----------|  |----------------------------| | |------------|  
+      ==                                      |  Outside World
+|-------------------------------|             |--------------- 
+|  Internal OpenVSwitch xenbr0  |  
+|-------------------------------|==========================...  
+      ==              ==              ==              ==  
+|------------|  |------------|  |------------|  |------------|  
+|  Domain 0  |  |  Domain 1  |  |  Domain 2  |  |  Domain n  |  
+|------------|  |------------|  |------------|  |------------|  
+```
 
 We'll assume you've gotten started with a USB image booting kamikazi 15.10.  
+I also assume you're either using the local desktop interface or connecting via x2go.  
+All of this is going to be done from a root terminal, which can be opened from the desktop.  
+If you're SSHing in, a keystore containing an ```authorized_keys``` file will need to be setup on the USB device.  
+
+
 First step is having a datastore, [I like to use btrfs, so we'll use some functionality of it in this demo.](https://btrfs.wiki.kernel.org/index.php/Main_Page)  
 If you're not using btrfs, just use ```mkdir``` instead of ```btrfs subvolume create```.
   
@@ -60,7 +79,7 @@ on_reboot = 'restart'
 on_crash = 'restart'
 ```
 
-Make sure you get your disk and kernel image paths right.
+Make sure you get your disk and kernel image paths right.  
 You may need to remove the second ethernet adapter like this the first time you start it:
 ```python
 vif = [ 'mac=02:00:02:00:00:62' ]
@@ -83,9 +102,9 @@ Running VMs can be queried with: ```xl list```
 and killed by name: ```xl shutdown openwrt``` or ```xl destroy openwrt```  
 Get to the console with ```xl console openwrt``` after the VM has finished booting.
 
-Press enter, and you should be greeted with the OpenWRT shell prompt.
-First thing you'll need to do is disable the default bridge by replacing it with eth0
-and setting the default static IP of the LAN interface to an IP of your choice, other than 192.168.1.1.
+Press enter, and you should be greeted with the OpenWRT shell prompt.  
+First thing you'll need to do is disable the default bridge by replacing it with eth0  
+and setting the default static IP of the LAN interface to an IP of your choice, other than 192.168.1.1.  
 ```bash
 uci show network
 uci set network.lan.ifname='eth0'
@@ -94,12 +113,13 @@ uci commit
 reboot
 ```
 
-Now, it's time to define an external bridge on kamikazi.
-Navigate to the USB configuration store:
+Now, it's time to define an external bridge on kamikazi.  
+Navigate to the USB configuration store:  
 ```bash
 cd /isodevice/boot/config/
 ```
-Create a directory/folder named interfaces if one doesn't already exist, and copy the current configuration inside.
+Create a directory/folder named interfaces if one doesn't already exist,  
+and copy the current configuration inside.  
 
 ```bash
 mkdir -p /isodevice/boot/config/interfaces/
@@ -107,19 +127,23 @@ cp /etc/network/interfaces.d/xenbr0 interfaces/xenbr0
 cp /etc/network/interfaces.d/xenbr0 interfaces/br0
 ```
 
-Here, we've copied the same configuration twice -- now we need to edit them both and **choose an network adapter to remove** _from xenbr0_ and add it to the br0 bridge. Do a search and replace inside the ```br0``` file and replace all occurrences of xenbr0 with br0, then remove all the ports except the one you've chosen ([I like em2, usually](https://github.com/kamilion/kamikazi-core/blob/master/resources/wily/mods/etc/network/interfaces.examples/br0))
+Here, we've copied the same configuration twice -- now we need to edit  
+them both and **choose an network adapter to remove** _from xenbr0_ and  
+add it to the br0 bridge. Do a search and replace inside the ```br0``` file and  
+replace all occurrences of xenbr0 with br0, then remove all the ports  
+except the one you've chosen ([I like em2, usually](https://github.com/kamilion/kamikazi-core/blob/master/resources/wily/mods/etc/network/interfaces.examples/br0))
 
 ```bash
 cd interfaces
 gedit xenbr0 br0
 ```
 
-This part is really up to you, depending on the number and type of ethernet, vlan, and bond devices you need to use for your uplink.
+This part is really up to you, depending on the number and type of ethernet, vlan, and bond devices you need to use for your uplink.  
 
-Check out our network interface examples directory for some more concrete configurations.
-https://github.com/kamilion/kamikazi-core/tree/master/resources/wily/mods/etc/network/interfaces.examples
+Check out our network interface examples directory for some more concrete configurations.  
+https://github.com/kamilion/kamikazi-core/tree/master/resources/wily/mods/etc/network/interfaces.examples  
 
-These are standard debian/ubuntu network interface definitions.
+These are standard debian/ubuntu network interface definitions.  
 You'll find more specific information in ```/usr/share/doc/openvswitch-switch/README.Debian.gz``` about the configuration stanzas.
 
-It's normally a good idea to reboot (triggering the kamikazi init scripts) after messing around with physical disk configurations or physical network port-to-bridge assignments, but if you know how it works under the hood; feel free to skip the reboot.
+It's normally a good idea to reboot (triggering the kamikazi init scripts) after messing around with physical disk configurations or physical network port-to-bridge assignments, but if you know how it works under the hood; feel free to skip the reboot.  
