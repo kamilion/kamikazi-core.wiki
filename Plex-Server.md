@@ -14,27 +14,6 @@ Convert the image from Virtualbox VDI format to a raw disk image.
 qemu-img convert -f vdi -O raw "Ubuntu 14.04.3 (64bit).vdi" ubuntu-14.04.3-64bit.img
 ```
 
-Resize the image to a suitable size.
-```bash
-qemu-img resize ubuntu-14.04.3-64bit.img 10G
-```
-
-Mount the image.
-```bash
-udisksctl loop-setup --file ubuntu-14.04.3-64bit.img
-mount /dev/loop1p1 /mnt
-nano /mnt/boot/grub/grub.cfg
-```
-Hold ctrl and press \ to enter replace mode.
-Search for: "hd0," replace with "xen/xvda," and say A for all, and 18 occurrences should be replaced.
-Save the file and exit with Ctrl-X.
-
-Unmount the image.
-```bash
-umount /mnt
-udisksctl loop-delete -b /dev/loop1
-```
-
 Create a new xen configuration file in the same directory as the disk image.
 Make sure you get the full path to the disk image right!
 
