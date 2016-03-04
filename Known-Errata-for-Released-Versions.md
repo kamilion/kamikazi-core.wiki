@@ -19,3 +19,8 @@ NetworkManager is installed but disabled. Enable it if you need wifi.
 ---
 
 The browser is pointed at http://10.0.1.253:5000 by default and needs to be changed.
+
+---
+
+Some GPU Passthrough information is available at:
+http://vfio.blogspot.com/2015/05/vfio-gpu-how-to-series-part-1-hardware.html
