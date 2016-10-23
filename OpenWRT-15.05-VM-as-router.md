@@ -15,7 +15,7 @@ Here's a quick and dirty on getting OpenWRT routing for your kamikazi cluster.
 |------------|  |------------|  |------------|  |------------|  
 ```
 
-We'll assume you've gotten started with a USB image booting kamikazi 15.10.  
+We'll assume you've gotten started with a USB image booting kamikazi 16.04.  
 I also assume you're either using the local desktop interface or connecting via x2go.  
 All of this is going to be done from a root terminal, which can be opened from the desktop.  
 If you're SSHing in, a keystore containing an ```authorized_keys``` file will need to be setup on the USB device, because password authentication over SSH is always disallowed from any external access.  
@@ -33,18 +33,18 @@ I made my btrfs on ```/dev/sdz10```.
 
 Once you've created your btrfs, use the 'btrfs' tool to label it something descriptive.
 ```bash
-btrfs filesystem label vmstore /dev/sdz10
+btrfs filesystem label big-storage /dev/sdz10
 ```
 
 The next time kamikazi is rebooted, the btrfs partition will be mounted under /mnt/btrfs by label.  
-If you followed this example, you should get ```/mnt/btrfs/vmstore/```  
+If you followed this example, you should get ```/mnt/btrfs/big-storage/```  
 otherwise you'll have to alter these instructions to suit your mount point.
 
 Once it's back up and running and the kamikazi-boot script has mounted your partition,  
 it's time to create some subvolumes.
 
 ```bash
-cd /mnt/btrfs/vmstore
+cd /mnt/btrfs/big-storage
 btrfs subvolume create vms
 btrfs subvolume create templates
 cd vms
@@ -52,13 +52,13 @@ btrfs subvolume create openwrt
 ```
 
 Download the OpenWRT 15.05 xen kernel and rootfs from  
-http://downloads.openwrt.org/chaos_calmer/15.05/x86/xen_domu/  
+http://downloads.openwrt.org/chaos_calmer/15.05.1/x86/xen_domu/  
 using the built in browser, Midori, or pasting the wget links.
 
 Here are the direct links we'll be using.  
 ```bash
-wget http://downloads.openwrt.org/chaos_calmer/15.05/x86/xen_domu/openwrt-15.05-x86-xen_domu-vmlinuz  
-wget http://downloads.openwrt.org/chaos_calmer/15.05/x86/xen_domu/openwrt-15.05-x86-xen_domu-rootfs-ext4.img.gz  
+wget https://downloads.openwrt.org/chaos_calmer/15.05.1/x86/xen_domu/openwrt-15.05.1-x86-xen_domu-vmlinuz  
+wget https://downloads.openwrt.org/chaos_calmer/15.05.1/x86/xen_domu/openwrt-15.05.1-x86-xen_domu-rootfs-ext4.img.gz  
 ```  
 
 Now, we'll extract the root filesystem image.  
@@ -66,7 +66,7 @@ Now, we'll extract the root filesystem image.
 You can use the filemanager to open the .gz and drag the .img file into the right place, or  
 
 ```bash
-gunzip openwrt-15.05-x86-xen_domu-rootfs-ext4.img.gz
+gunzip openwrt-15.05.1-x86-xen_domu-rootfs-ext4.img.gz
 ```
 This should result in a ~50MB disk image.
 
@@ -74,12 +74,13 @@ Create a configuration file in the same directory with the contents:
 ```python
 #!/usr/sbin/xl create
 name = "openwrt"
-vcpus = 4
-memory = 1024
-maxmem = 1024
+vcpus = 2
+# 128MB+ is overkill, it'll do fine with 32MB, but 64MB is a good middle ground.
+memory = 128
+maxmem = 128
 vif = [ 'mac=02:00:02:00:00:62','mac=02:00:02:00:00:42,bridge=br0' ]
-disk = [ '/mnt/btrfs/vmstore/vms/openwrt/openwrt-15.05-x86-xen_domu-combined-ext4.img,,xvda' ]
-kernel = "/mnt/btrfs/vmstore/vms/openwrt/openwrt-15.05-x86-xen_domu-vmlinuz"
+disk = [ '/mnt/btrfs/big-storage/vms/openwrt/openwrt-15.05.1-x86-xen_domu-rootfs-ext4.img,,xvda' ]
+kernel = "/mnt/btrfs/big-storage/vms/openwrt/openwrt-15.05.1-x86-xen_domu-vmlinuz"
 extra = "root=PARTUUID=82d11cbf-02 rootfstype=ext4 rootwait xencons=hvc console=tty0 console=hvc0,115200n8 noinitrd"
 on_reboot = 'restart'
 on_crash = 'restart'
@@ -111,7 +112,7 @@ xl create openwrt-15.05.conf
 You may have to navigate to the directory beforehand, or provide the full path to the configuration file.
 
 Some example configuration files have been collected here:  
-https://github.com/kamilion/kamikazi-core/tree/master/resources/wily/config/xenguests
+https://github.com/kamilion/kamikazi-core/tree/master/resources/xenial/config/xenguests
 
 Once you have the VM running, we'll have to get to it's console to configure it.
 
@@ -127,6 +128,43 @@ uci show network
 uci set network.lan.ifname='eth0'
 uci set network.lan.ipaddr='10.0.1.254'
 uci commit
+```
+
+If you have a static IP from your provider, you can also do that before triggering the reboot.
+```bash
+uci set network.wan.proto='static'
+uci set network.wan.ipaddr='192.168.99.5'
+uci set network.wan.netmask='255.255.255.248'
+uci set network.wan.gateway='192.168.99.1'
+uci set network.wan.dns='8.8.8.8 8.8.4.4'
+uci commit
+```
+
+This will open up the admin interface to the outside world from a fresh install, post-static IP.
+```bash
+uci set firewall.@rule[9]=rule
+uci set firewall.@rule[9].target='ACCEPT'
+uci set firewall.@rule[9].src='wan'
+uci set firewall.@rule[9].proto='tcp'
+uci set firewall.@rule[9].dest_port='22'
+uci set firewall.@rule[9].name='sshd'
+uci set firewall.@rule[10]=rule
+uci set firewall.@rule[10].target='ACCEPT'
+uci set firewall.@rule[10].src='wan'
+uci set firewall.@rule[10].proto='tcp'
+uci set firewall.@rule[10].dest_port='80'
+uci set firewall.@rule[10].name='admin'
+uci set firewall.@rule[11]=rule
+uci set firewall.@rule[11].target='ACCEPT'
+uci set firewall.@rule[11].src='wan'
+uci set firewall.@rule[11].proto='tcp'
+uci set firewall.@rule[11].dest_port='443'
+uci set firewall.@rule[11].name='admin https'
+uci commit
+```
+
+It's a good idea to reboot openwrt when you're done, so you know the config stuck.
+```bash
 reboot
 ```
 
@@ -148,7 +186,7 @@ Here, we've copied the same configuration twice -- now we need to edit
 them both and **choose an network adapter to remove** _from xenbr0_ and  
 add it to the br0 bridge. Do a search and replace inside the ```br0``` file and  
 replace all occurrences of xenbr0 with br0, then remove all the ports  
-except the one you've chosen ([I like em2, usually](https://github.com/kamilion/kamikazi-core/blob/master/resources/wily/mods/etc/network/interfaces.examples/br0))
+except the one you've chosen ([I like em2, usually](https://github.com/kamilion/kamikazi-core/blob/master/resources/xenial/mods/etc/network/interfaces.examples/br0))
 
 ```bash
 cd interfaces
@@ -158,7 +196,7 @@ gedit xenbr0 br0
 This part is really up to you, depending on the number and type of ethernet, vlan, and bond devices you need to use for your uplink.  
 
 Check out our network interface examples directory for some more concrete configurations.  
-https://github.com/kamilion/kamikazi-core/tree/master/resources/wily/mods/etc/network/interfaces.examples  
+https://github.com/kamilion/kamikazi-core/tree/master/resources/xenial/mods/etc/network/interfaces.examples  
 
 These are standard debian/ubuntu network interface definitions.  
 You'll find more specific information in ```/usr/share/doc/openvswitch-switch/README.Debian.gz``` about the configuration stanzas.
