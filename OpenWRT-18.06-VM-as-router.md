@@ -142,25 +142,29 @@ uci commit
 
 This will open up the admin interface to the outside world from a fresh install, post-static IP.
 ```bash
-uci set firewall.@rule[9]=rule
-uci set firewall.@rule[9].target='ACCEPT'
-uci set firewall.@rule[9].src='wan'
-uci set firewall.@rule[9].proto='tcp'
-uci set firewall.@rule[9].dest_port='22'
-uci set firewall.@rule[9].name='sshd'
-uci set firewall.@rule[10]=rule
-uci set firewall.@rule[10].target='ACCEPT'
-uci set firewall.@rule[10].src='wan'
-uci set firewall.@rule[10].proto='tcp'
-uci set firewall.@rule[10].dest_port='80'
-uci set firewall.@rule[10].name='admin'
-uci set firewall.@rule[11]=rule
-uci set firewall.@rule[11].target='ACCEPT'
-uci set firewall.@rule[11].src='wan'
-uci set firewall.@rule[11].proto='tcp'
-uci set firewall.@rule[11].dest_port='443'
-uci set firewall.@rule[11].name='admin https'
-uci commit
+uci add firewall rule
+uci set firewall.@rule[-1].src='wan'
+uci set firewall.@rule[-1].target='ACCEPT'
+uci set firewall.@rule[-1].proto='tcp'
+uci set firewall.@rule[-1].dest_port='22'
+uci set firewall.@rule[-1].name='sshd'
+uci commit firewall
+
+uci add firewall rule
+uci set firewall.@rule[-1].src='wan'
+uci set firewall.@rule[-1].target='ACCEPT'
+uci set firewall.@rule[-1].proto='tcp'
+uci set firewall.@rule[-1].dest_port='80'
+uci set firewall.@rule[-1].name='http'
+uci commit firewall
+
+uci add firewall rule
+uci set firewall.@rule[-1].src='wan'
+uci set firewall.@rule[-1].target='ACCEPT'
+uci set firewall.@rule[-1].proto='tcp'
+uci set firewall.@rule[-1].dest_port='443'
+uci set firewall.@rule[-1].name='https'
+uci commit firewall
 ```
 
 It's a good idea to reboot openwrt when you're done, so you know the config stuck.
